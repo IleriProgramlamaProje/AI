@@ -16,11 +16,13 @@ def olustur(ham, normal_sayi=16, taraf_sayi=24):
     diger = Counter()
     tekrarlar = set()
     kimlikler = set()
-    with ham.open(encoding="utf-8") as girdi:
-        if girdi.read(42).startswith("version https://git-lfs.github.com/spec/"):
+    kaynak_ozeti = hashlib.sha256()
+    with ham.open("rb") as girdi:
+        if girdi.read(42).startswith(b"version https://git-lfs.github.com/spec/"):
             raise ValueError("Git LFS işaretçisi yerine ham veri gerekli. git lfs pull çalıştırın.")
         girdi.seek(0)
         for satir in girdi:
+            kaynak_ozeti.update(satir)
             try:
                 kayit = json.loads(satir)
                 if not isinstance(kayit, dict):
@@ -86,7 +88,10 @@ def olustur(ham, normal_sayi=16, taraf_sayi=24):
             sayac.setdefault(alan, 0)
     for alan in ("bozuk_json", "kart_disinda", "bilinmeyen_rol"):
         diger.setdefault(alan, 0)
-    return {"schema_version": KART_SOZLESME_SURUMU, "kartlar": sonuc}, {"roller": roller, "diger": diger}
+    return {"schema_version": KART_SOZLESME_SURUMU, "kartlar": sonuc}, {
+        "source_sha256": kaynak_ozeti.hexdigest(), "card_schema_version": KART_SOZLESME_SURUMU,
+        "roller": roller, "diger": diger,
+    }
 
 
 def main():

@@ -6,7 +6,7 @@ import pytest
 
 from ai.disa_aktarma.hikaye_destesi import olustur
 from ai.filtre import filtre
-from ai.ortak.kart_bicimi import KartBicimHatasi, egitimden_oyun_json, oyun_json
+from ai.ortak.kart_bicimi import KART_SOZLESME_SURUMU, KartBicimHatasi, egitimden_oyun_json, oyun_json
 from ai.testler.test_filtre import KOK, _kart, _kayit
 
 
@@ -24,8 +24,8 @@ def test_hamdan_egitim_ve_oyun_bicimine(tmp_path, sira, tercih):
     metin = tmp_path / "egitim.txt"
     subprocess.run([sys.executable, "-m", "ai.ortak.kart_bicimi", str(temiz_yol), str(metin)], cwd=KOK, check=True)
     oyun = egitimden_oyun_json(metin.read_text(), temiz)
-    sozlesme = json.loads((KOK / "ai/testler/veri/kart_sozlesmesi_v1.json").read_text())
-    assert sozlesme["schema_version"] == 1
+    sozlesme = json.loads((KOK / "ai/testler/veri/kart_sozlesmesi_v2.json").read_text())
+    assert sozlesme["schema_version"] == KART_SOZLESME_SURUMU == 2
     assert oyun == sozlesme["kartlar"][sira]
 
 

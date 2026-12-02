@@ -1,4 +1,6 @@
 {
+  "source_sha256": "b7425b931755027a6ccfdb56bf0b87c3a93659fb244c33f4f1a3147279479dba",
+  "card_schema_version": 2,
   "roller": {
     "vezir": {
       "ham": 1956,

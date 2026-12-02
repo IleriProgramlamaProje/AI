@@ -48,7 +48,7 @@ ISARET = {v: k for k, v in ETKI_KADEMELERI.items()}                # 10 -> "++",
 ISTEDIGI_ETIKET = {"Sol": "sol", "Sağ": "sag", "Belirsiz": "belirsiz"}
 ETIKET_ISTEDIGI = {v: k for k, v in ISTEDIGI_ETIKET.items()}
 
-KART_SOZLESME_SURUMU = 1
+KART_SOZLESME_SURUMU = 2
 EKSIK = object()
 KAYNAKLAR = ("ogretmen", "model", "altin_set")
 SERBEST = "serbest"
