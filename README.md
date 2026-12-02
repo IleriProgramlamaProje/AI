@@ -14,6 +14,6 @@ python -m pytest ai/testler -q
 
 Kod kardeş `../Docs/tema.json` dosyasını bulur; eski `docs/` yolu da desteklenir. Farklı yerleşim için `PROJE_DOCS_DIR` değişkenini Docs klasörüne ayarlayın. Sembolik bağlantı zorunlu değildir.
 
-Mevcut kod: torbalar → prompt → öğretmen motoru (Gemma 4 12B) → JSONL. Filtre, kart biçimi dönüştürücüsü, model, tokenizer, eğitim ve oyun sunucusu henüz uygulanmadı. `ai/` altındaki README dosyaları hedef görevleri gösterir.
+Torbalar, prompt ve Gemma 4 12B öğretmen çıktısı JSONL üretim hattının başlangıcıdır. Filtre, kart biçimi dönüştürücüsü, tokenizer ve eğitim kodu `ai/` altında yer alır. M6 yerel kart servisini ve oyun bağlantısını [API rehberi](https://github.com/IleriProgramlamaProje/Docs/blob/main/api.md) açıklar.
 
 Colab ve devam etme kuralları: [veri üretimi](ai/veri_uretimi/README.md). Yerel testler sahte motor kullanır; gerçek GPU üretiminin başarısını veya içerik kalitesini kanıtlamaz. Büyük çıktılar/ağırlıklar Drive veya Hugging Face'te saklanır.

@@ -1,0 +1,30 @@
+{
+  "source_sha256": "b7425b931755027a6ccfdb56bf0b87c3a93659fb244c33f4f1a3147279479dba",
+  "deck_sha256": "73c79787bf1a016a5c6f1f4a4ad95758a6528e9f7d398086f3d2eb3bee24d186",
+  "adet": 600,
+  "roller": {
+    "ahi_ustasi": 26,
+    "akinci_beyi": 26,
+    "baskatip": 26,
+    "beylerbeyi": 26,
+    "ciftci": 26,
+    "coban": 26,
+    "demirci_usta": 27,
+    "dervis": 26,
+    "elci": 26,
+    "gozcu_basi": 26,
+    "hanci": 27,
+    "hazinedar": 26,
+    "hekim": 26,
+    "kadi": 26,
+    "kale_kumandani": 26,
+    "kervan_basi": 26,
+    "koy_kethudasi": 26,
+    "ozan": 26,
+    "saray_hatun": 26,
+    "sinir_beyi": 26,
+    "soytari": 26,
+    "tuccar": 26,
+    "vezir": 26
+  }
+}

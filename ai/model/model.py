@@ -17,6 +17,7 @@ Parçalar (yukarıdan aşağı):
 Boyutlar ai/model/boyutlar/*.yaml dosyalarında.
 """
 import math
+from time import monotonic
 from dataclasses import dataclass, fields
 
 import torch
@@ -130,7 +131,7 @@ class GPT(nn.Module):
         return logits, kayip
 
     @torch.no_grad()
-    def uret(self, idx, max_yeni, sicaklik=0.8, top_k=None, dur=None):
+    def uret(self, idx, max_yeni, sicaklik=0.8, top_k=None, dur=None, son_tarih=None):
         """idx'in devamını token token üretir.
 
         sicaklik: düşük = güvenli ve tekdüze, yüksek = çeşitli ama hataya açık (oyunda 0,7–0,9 denenecek).
@@ -139,6 +140,8 @@ class GPT(nn.Module):
         """
         self.eval()
         for _ in range(max_yeni):
+            if son_tarih is not None and monotonic() >= son_tarih:
+                raise TimeoutError("Kart üretim süresi aşıldı.")
             girdi = idx[:, -self.ayar.baglam:]                 # bağlamdan uzunsa sadece son kısım
             logits, _ = self(girdi)
             logits = logits[:, -1, :] / max(sicaklik, 1e-5)
