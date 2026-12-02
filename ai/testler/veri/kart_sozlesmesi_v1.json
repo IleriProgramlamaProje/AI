@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "kartlar": [
+    {
+      "konusan": "coban",
+      "konu": "serbest",
+      "metin": "Koyunlarım otlakta aç kaldı {hitap}, kuyular kurudu ve çobanlar köye dönmek istiyor. Bu kış sürü dağılırsa pazarda yün de et de bulunmaz.",
+      "sol": {
+        "etiket": "Yeni otlak aç",
+        "etki": {
+          "halk": 10,
+          "para": -5
+        },
+        "sonuc": "Sürü doydu ama hazineden para gitti."
+      },
+      "sag": {
+        "etiket": "Çobanları bekle",
+        "etki": {
+          "halk": -10,
+          "para": 5
+        },
+        "sonuc": "Hazine korundu ama sürü zayıfladı."
+      },
+      "kaynak": "altin_set",
+      "lisans": "sadece_ders",
+      "istedigi": "Sol",
+      "id": "kart-0000000",
+      "olay_grubu": "test_otlak"
+    },
+    {
+      "konusan": "coban",
+      "konu": "serbest",
+      "metin": "Koyunlarım otlakta aç kaldı {hitap}, kuyular kurudu ve çobanlar köye dönmek istiyor. Bu kış sürü dağılırsa pazarda yün de et de bulunmaz.",
+      "sol": {
+        "etiket": "Yeni otlak aç",
+        "etki": {
+          "halk": 10,
+          "para": -5
+        },
+        "sonuc": "Sürü doydu ama hazineden para gitti."
+      },
+      "sag": {
+        "etiket": "Çobanları bekle",
+        "etki": {
+          "halk": -10,
+          "para": 5
+        },
+        "sonuc": "Hazine korundu ama sürü zayıfladı."
+      },
+      "kaynak": "altin_set",
+      "lisans": "sadece_ders",
+      "istedigi": "Sağ",
+      "id": "kart-0000001",
+      "olay_grubu": "test_otlak"
+    },
+    {
+      "konusan": "coban",
+      "konu": "serbest",
+      "metin": "Koyunlarım otlakta aç kaldı {hitap}, kuyular kurudu ve çobanlar köye dönmek istiyor. Bu kış sürü dağılırsa pazarda yün de et de bulunmaz.",
+      "sol": {
+        "etiket": "Yeni otlak aç",
+        "etki": {
+          "halk": 10,
+          "para": -5
+        },
+        "sonuc": "Sürü doydu ama hazineden para gitti."
+      },
+      "sag": {
+        "etiket": "Çobanları bekle",
+        "etki": {
+          "halk": -10,
+          "para": 5
+        },
+        "sonuc": "Hazine korundu ama sürü zayıfladı."
+      },
+      "kaynak": "altin_set",
+      "lisans": "sadece_ders",
+      "istedigi": "Belirsiz",
+      "id": "kart-0000002",
+      "olay_grubu": "test_otlak"
+    },
+    {
+      "konusan": "coban",
+      "konu": "serbest",
+      "metin": "Koyunlarım otlakta aç kaldı {hitap}, kuyular kurudu ve çobanlar köye dönmek istiyor. Bu kış sürü dağılırsa pazarda yün de et de bulunmaz.",
+      "sol": {
+        "etiket": "Yeni otlak aç",
+        "etki": {
+          "halk": 10,
+          "para": -5
+        },
+        "sonuc": "Sürü doydu ama hazineden para gitti."
+      },
+      "sag": {
+        "etiket": "Çobanları bekle",
+        "etki": {
+          "halk": -10,
+          "para": 5
+        },
+        "sonuc": "Hazine korundu ama sürü zayıfladı."
+      },
+      "kaynak": "altin_set",
+      "lisans": "sadece_ders",
+      "istedigi": null,
+      "id": "kart-0000003",
+      "olay_grubu": "test_otlak"
+    }
+  ]
+}

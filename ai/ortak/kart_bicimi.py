@@ -48,6 +48,8 @@ ISARET = {v: k for k, v in ETKI_KADEMELERI.items()}                # 10 -> "++",
 ISTEDIGI_ETIKET = {"Sol": "sol", "Sağ": "sag", "Belirsiz": "belirsiz"}
 ETIKET_ISTEDIGI = {v: k for k, v in ISTEDIGI_ETIKET.items()}
 
+KART_SOZLESME_SURUMU = 1
+EKSIK = object()
 KAYNAKLAR = ("ogretmen", "model", "altin_set")
 SERBEST = "serbest"
 _ASCII = str.maketrans({"ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "â": "a", "à": "a", "î": "i", "û": "u"})
@@ -88,16 +90,20 @@ def _etki_etiketleri(etki):
 
 # ---------- 1 -> 2: eğitim metni ----------
 
-def _istedigi_etiketi(istedigi):
-    """"Sol" / "Sağ" / "Belirsiz" -> " <istiyor:sol>"; None -> ""."""
-    if istedigi is None:
-        return ""
-    if istedigi not in ISTEDIGI_ETIKET:
-        raise ValueError(f"geçersiz istedigi: {istedigi!r} ({', '.join(ISTEDIGI_ETIKET)} olmalı)")
-    return f" <istiyor:{ISTEDIGI_ETIKET[istedigi]}>"
+def tercih_oku(kart, malzeme, istedigi=EKSIK):
+    """Kanonik tercihi döndürür. EKSIK ile açık null ayrı tutulur."""
+    degerler = [yer["istedigi"] for yer in (kart, malzeme) if "istedigi" in yer]
+    if istedigi is not EKSIK:
+        degerler.append(istedigi)
+    for deger in degerler:
+        if deger is not None and (not isinstance(deger, str) or deger not in ISTEDIGI_ETIKET):
+            raise KartBicimHatasi(f"geçersiz istedigi: {deger!r}")
+    if degerler and any(deger != degerler[0] for deger in degerler):
+        raise KartBicimHatasi("kart tercih alanları uyuşmuyor")
+    return degerler[0] if degerler else EKSIK
 
 
-def egitim_metni(kart, malzeme, istedigi=None):
+def egitim_metni(kart, malzeme, istedigi=EKSIK):
     """Temiz kayıttan etiketli metin. `istedigi` verilirse ("Sol"/"Sağ"/"Belirsiz") durum satırının sonuna
     <istiyor:sol> gibi bir etiket eklenir; verilmezse eklenmez. Örnek çıktı:
 
@@ -109,10 +115,12 @@ def egitim_metni(kart, malzeme, istedigi=None):
     <sonuc> Sürüler ve otlaklar korundu ...
     </kart>
     """
+    tercih = tercih_oku(kart, malzeme, istedigi)
+    etiket = f" <istiyor:{ISTEDIGI_ETIKET[tercih]}>" if tercih not in (None, EKSIK) else ""
     # Durum satırı: dört gösterge (görünen ad -> etiket adı), sonra konu (boşluk -> _), sonra konuşan anahtarı.
     durum = " ".join(f"<{etiket}:{int(malzeme['durum'][ad])}>" for ad, etiket in GOSTERGELER.items())
     konu = re.sub(r"\s+", "_", _konu(malzeme).strip())
-    satirlar = [f"{durum} <konu:{konu}> <konuşan:{_anahtar(malzeme['karakter'])}>{_istedigi_etiketi(istedigi)}",
+    satirlar = [f"{durum} <konu:{konu}> <konuşan:{_anahtar(malzeme['karakter'])}>{etiket}",
                 f"<kart> {kart['metin'].strip()}"]
     for taraf in ("sol", "sag"):
         s = kart[taraf]
@@ -124,22 +132,29 @@ def egitim_metni(kart, malzeme, istedigi=None):
 
 # ---------- 1 -> 3: oyun JSON'u ----------
 
-def oyun_json(kart, malzeme, kaynak="ogretmen"):
+def oyun_json(kart, malzeme, kaynak="ogretmen", *, istedigi=EKSIK, lisans="sadece_ders", id=None, olay_grubu=None):
     """kart_formati.md 3. bölümdeki sözlük. Farklar: karar -> etiket, konu ASCII, konuşan anahtar."""
     if kaynak not in KAYNAKLAR:
         raise ValueError(f"kaynak {KAYNAKLAR} içinden olmalı, geldi: {kaynak!r}")
     def secenek(s):
         _etki_etiketleri(s["etki"])  # sadece kontrol: bilinmeyen gösterge / geçersiz değer varsa hata
         return {"etiket": s["karar"].strip(), "etki": {g: s["etki"][g] for g in SIRA if g in s["etki"]}, "sonuc": s["sonuc"].strip()}
-    return {
+    tercih = tercih_oku(kart, malzeme, istedigi)
+    sonuc = {
         "konusan": _anahtar(malzeme["karakter"]),
         "konu": konu_ascii(_konu(malzeme)),
         "metin": kart["metin"].strip(),
         "sol": secenek(kart["sol"]),
         "sag": secenek(kart["sag"]),
         "kaynak": kaynak,
-        "lisans": "sadece_ders",
+        "lisans": lisans,
     }
+    if tercih is not EKSIK:
+        sonuc["istedigi"] = tercih
+    for alan, deger in (("id", id), ("olay_grubu", olay_grubu)):
+        if deger is not None:
+            sonuc[alan] = deger
+    return sonuc
 
 
 # ---------- 2 -> 1: etiketli metinden karta ----------
@@ -151,7 +166,10 @@ _ETKI = re.compile(r"<([a-z]+)([^<>]*)>")
 
 def _durum_oku(satir):
     """İlk satır -> (durum, konu, karakter, istedigi). istedigi: <istiyor:…> yoksa None."""
-    etiketler = dict(_DURUM_ETIKET.findall(satir))
+    eslesmeler = _DURUM_ETIKET.findall(satir)
+    etiketler = dict(eslesmeler)
+    if len(etiketler) != len(eslesmeler):
+        raise KartBicimHatasi("durum satırında yinelenen etiket")
     durum = {}
     for etiket in SIRA:
         if etiket not in etiketler:
@@ -235,6 +253,18 @@ def metinden_karta(metin):
     return kart, malzeme
 
 
+def egitimden_oyun_json(metin, kayit=None):
+    """Model çıktısını varsa eğitim kaydındaki oyun meta verileriyle birleştirir."""
+    kart, malzeme = metinden_karta(metin)
+    kayit = kayit or {}
+    tercih = tercih_oku(kayit.get("kart") or {}, kayit.get("malzeme") or {}, kayit.get("istedigi", EKSIK))
+    if tercih not in (None, EKSIK) and "istedigi" not in malzeme:
+        raise KartBicimHatasi("eğitim metninde beklenen tercih etiketi eksik")
+    return oyun_json(kart, malzeme, kayit.get("kaynak", "ogretmen"),
+                     istedigi=tercih, id=kayit.get("id"),
+                     lisans=kayit.get("lisans", "sadece_ders"), olay_grubu=kayit.get("olay_grubu"))
+
+
 # ---------- öğretmenin satırlı çıktısı -> kart ----------
 
 _SATIR = {"metin": "metin", "sol": "sol.karar", "sol sonuç": "sol.sonuc", "sol etki": "sol.etki",
@@ -281,7 +311,8 @@ def main():
             if k.get("tur") != "kart":
                 continue
             try:
-                c.write(egitim_metni(satirli_karta(k["cikti"]), k["malzeme"]) + "\n\n")
+                kart = k.get("kart") or satirli_karta(k["cikti"])
+                c.write(egitim_metni(kart, k["malzeme"], k.get("istedigi", EKSIK)) + "\n\n")
                 yazilan += 1
             except (KartBicimHatasi, KeyError, ValueError) as e:
                 atilan += 1

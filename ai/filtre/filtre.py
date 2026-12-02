@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import duzenle  # noqa: E402
 from ai.ortak.ayarlar import TEMA_DOSYASI  # noqa: E402
-from ai.ortak.kart_bicimi import KartBicimHatasi, satirli_karta  # noqa: E402
+from ai.ortak.kart_bicimi import EKSIK, KartBicimHatasi, tercih_oku, satirli_karta  # noqa: E402
 
 BOS_CIKTI = "[BOŞ ÇIKTI]"
 YASAK_KELIMELER = tuple(json.loads(Path(TEMA_DOSYASI).read_text(encoding="utf-8"))["yasak_kelimeler"])
@@ -56,6 +56,7 @@ EK_ICI_RE = re.compile(r"([ıiuü])(n[ıiuü]n|nd[ae]n?)$")
 
 SEBEPLER = dict(duzenle.SEBEPLER)
 SEBEPLER.update({
+    "gecersiz_istedigi": "Kart tercih etiketi geçersiz veya başka bir alandaki değerle çelişiyor.",
     "bos_cikti": "Model çıktı üretemedi ([BOŞ ÇIKTI]).",
     "bozuk_kelime": "Ünlü uyumu bozuk kelime var (taşleri, halkınin).",
     "modern_kelime": "Modern kelime var (tema.json yasak_kelimeler).",
@@ -145,6 +146,11 @@ def kayit_sorunlari(r, kelime_kontrolu=True):
             kart = satirli_karta(cikti)
         except KartBicimHatasi:
             sorun.append("gecersiz_etki")
+        if kart is not None:
+            try:
+                tercih_oku(kart, malzeme, r.get("istedigi", EKSIK))
+            except KartBicimHatasi:
+                sorun.append("gecersiz_istedigi")
     return cikti, kart, sorted(set(sorun)), ayrinti
 
 
@@ -198,8 +204,9 @@ def filtrele(veri, cikti_klasoru, kelime_kontrolu=True):
                     gorulen_metin.add(cikti.split("\n", 1)[0])
                 say[r["tur"] + "_temiz"] += 1
                 temiz = {k: r.get(k) for k in ("id", "tur", "malzeme", "prompt", "model", "motor", "tohum")}
-                if "istedigi" in r:  # saray kartlarının ilişki etiketi (ham_iliskili)
-                    temiz["istedigi"] = r["istedigi"]
+                for alan in ("istedigi", "kaynak", "lisans", "olay_grubu"):
+                    if alan in r:
+                        temiz[alan] = r[alan]
                 temiz.update({"kaynak_id": kaynak_id, "cikti": cikti})
                 if kart is not None:
                     temiz["kart"] = kart

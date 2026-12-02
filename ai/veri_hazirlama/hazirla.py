@@ -29,7 +29,7 @@ from pathlib import Path
 KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK))
 
-from ai.ortak.kart_bicimi import egitim_metni  # noqa: E402
+from ai.ortak.kart_bicimi import EKSIK, egitim_metni, tercih_oku  # noqa: E402
 from ai.tokenizer.egit_tokenizer import CIKTI as TOKENIZER  # noqa: E402
 
 # 11 Kasım: altın set çıkarıldı (yasal sebep, Docs/kararlar.md); payı hikâye ve karta dağıtıldı.
@@ -56,7 +56,13 @@ def kaynaklari_oku(temiz, hazir, istedigi=False):
             if r["tur"] == "hikaye":
                 kaynak["hikaye"].append(r["cikti"])
             elif r["tur"] == "kart":
-                kaynak["kart"].append(egitim_metni(r["kart"], r["malzeme"], r.get("istedigi") if istedigi else None))
+                kart, malzeme = r["kart"], r["malzeme"]
+                tercih = tercih_oku(kart, malzeme, r.get("istedigi", EKSIK))
+                if not istedigi:
+                    kart = {k: v for k, v in kart.items() if k != "istedigi"}
+                    malzeme = {k: v for k, v in malzeme.items() if k != "istedigi"}
+                    tercih = EKSIK
+                kaynak["kart"].append(egitim_metni(kart, malzeme, tercih))
     hazir = Path(hazir)
     kaynak["bilgem"] = txt_belgeleri(glob.glob(str(hazir / "bilgem" / "*.txt")))
     kaynak["edebiyat"] = txt_belgeleri(p for p in glob.glob(str(hazir / "**" / "*.txt"), recursive=True)
