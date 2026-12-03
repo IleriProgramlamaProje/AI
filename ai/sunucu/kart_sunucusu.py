@@ -102,7 +102,15 @@ class YerelCheckpoint:
 class YerelSohbetModeli:
     _satirlar = {"m": "Metin", "l": "Sol", "lr": "Sol sonuç", "le": "Sol etki",
                  "r": "Sağ", "rr": "Sağ sonuç", "re": "Sağ etki"}
-    _etkiler = [f"{eksi}-, {arti}+" for eksi in GOSTERGELER for arti in GOSTERGELER if eksi != arti]
+    _etkiler = {eksi[0] + arti[0]: f"{eksi}-, {arti}+"
+                for eksi in GOSTERGELER for arti in GOSTERGELER if eksi != arti}
+    _alanlar = {
+        "m": {"type": "string", "pattern": r"^([^ \"\\\t\r\n]+ ){19,32}[^ \"\\\t\r\n]+$"},
+        "l": {"type": "string"}, "lr": {"type": "string"},
+        "le": {"enum": list(_etkiler)},
+        "r": {"type": "string"}, "rr": {"type": "string"},
+        "re": {"enum": list(_etkiler)},
+    }
 
     def __init__(self, adres, model):
         self._adres = urlsplit(adres)
@@ -117,15 +125,15 @@ class YerelSohbetModeli:
             "chat_template_kwargs": {"enable_thinking": False}, "reasoning_budget_tokens": 0,
             "response_format": {"type": "json_schema", "json_schema": {"name": "kart", "strict": True, "schema": {
                 "type": "object", "additionalProperties": False, "required": list(self._satirlar),
-                "properties": {k: ({"enum": self._etkiler} if k in ("le", "re") else {"type": "string"})
-                               for k in self._satirlar},
+                "properties": self._alanlar,
             }}},
             "messages": [{"role": "user", "content": (
                 f"Tarihî Türk beyliği oyunu. Konuşan {ANAHTAR_UNVAN[istek['konusan']]}. Konu {istek['konu']}. "
                 + ", ".join(f"{g} {istek[k]}" for g, k in GOSTERGELER.items()) + ". "
                 "JSON alanları: m = konuşanın ağzından 22–25 kelimelik somut olay; "
                 "l ve r = 2–3 kelimelik iki emir; lr ve rr = emirlerin 3–5 kelimelik sonuçları; "
-                "le ve re = sonuçlarla uyumlu etkiler. Kısa tarihî Türkçe kullan. "
+                "le ve re = iki harfli etki, ilk eksi ve ikinci artı. y=Yönetim, h=Halk, p=Para, o=Ordu. "
+                "Kısa tarihî Türkçe kullan. "
                 "Hitap, modern kelime ve Markdown kullanma. Konuya sadık kal.")}],
         }, ensure_ascii=False).encode()
         baglanti = HTTPConnection(self._adres.hostname, self._adres.port,
@@ -141,6 +149,10 @@ class YerelSohbetModeli:
             if not isinstance(kart, dict) or set(kart) != set(self._satirlar) or not all(
                     isinstance(deger, str) and "\n" not in deger for deger in kart.values()):
                 raise ValueError("Yerel model kart alanları geçersiz.")
+            for yon in ("le", "re"):
+                if kart[yon] not in self._etkiler:
+                    raise ValueError("Yerel model etkisi geçersiz.")
+                kart[yon] = self._etkiler[kart[yon]]
             return satirli_karta("\n".join(f"{baslik}: {kart[k]}" for k, baslik in self._satirlar.items()))
         finally:
             baglanti.close()
@@ -154,12 +166,16 @@ class KartSunucusu(ThreadingHTTPServer):
 
 
 class KartIstegi(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def _yanit(self, durum, veri):
         govde = json.dumps(veri, ensure_ascii=False).encode()
         try:
             self.send_response(durum)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(govde)))
+            self.send_header("Connection", "close")
+            self.close_connection = True
             self.end_headers()
             self.wfile.write(govde)
         except (BrokenPipeError, ConnectionResetError):
